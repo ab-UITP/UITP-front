@@ -4,7 +4,7 @@ import { beats, calcStrength, teamElement } from './strength'
 
 let id = 0
 const player = (el: Element, str: number): PlayerCard => ({ id: ++id, kind: 'player', el, name: 'p', str, rar: 'R' })
-const trainer = (el: Element, coef: number): TrainerCard => ({ id: ++id, kind: 'trainer', el, name: 't', coef })
+const trainer = (el: Element | null, coef: number): TrainerCard => ({ id: ++id, kind: 'trainer', el, name: 't', coef })
 const effect = (kind: EffectCard['kind'], el: Element | null, val: number): EffectCard => ({ id: ++id, kind, el, name: 'e', val })
 
 function side(patch: Partial<Side>): Side {
@@ -25,6 +25,13 @@ describe('teamElement', () => {
   it('picks the element with the highest average after the trainer', () => {
     const team = side({ table: [player('luck', 90), player('morality', 80)], trainer: trainer('morality', 1.25) })
     expect(teamElement(team)).toBe('morality')
+  })
+
+  it('a trainer without an element boosts every card, like the DB catalog', () => {
+    // в card_definitions тренеры идут без стихии → множитель применяется ко всем
+    const team = side({ table: [player('luck', 40), player('morality', 60)], trainer: trainer(null, 1.4) })
+    expect(teamElement(team)).toBe('morality')
+    expect(calcStrength(team, side({})).total).toBe(Math.round((40 * 1.4 + 60 * 1.4)))
   })
 
   it('returns null for an empty table', () => {

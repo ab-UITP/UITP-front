@@ -4,13 +4,13 @@ import Button from 'primevue/button'
 import Message from 'primevue/message'
 import Tag from 'primevue/tag'
 import { computed } from 'vue'
-import type { LocalGame } from '../composables/useLocalGame'
-import { perkText } from '../rules/catalog'
+import type { OnlineGame } from '../composables/useOnlineGame'
+import { perkText } from '../rules/perk'
 import { beats, elementName } from '../rules/strength'
 import GameCard from './GameCard.vue'
 import ScoreLine from './ScoreLine.vue'
 
-const props = defineProps<{ game: LocalGame }>()
+const props = defineProps<{ game: OnlineGame }>()
 defineEmits<{ surrender: [] }>()
 
 const state = computed(() => props.game.state)
@@ -28,6 +28,13 @@ const myDebuffs = computed(() => {
   }
   return total ? `−${Math.round(total)}` : '0'
 })
+
+// тег ожидания с серверным таймером фазы: «Ждём соперника · 0:42»
+const waitTag = computed(() => {
+  if (!state.value.waiting) return 'Фаза бафов'
+  const left = props.game.secondsLeft.value
+  return left !== null ? `Ждём соперника · 0:${String(Math.min(left, 99)).padStart(2, '0')}` : 'Ждём соперника'
+})
 </script>
 
 <template>
@@ -36,7 +43,7 @@ const myDebuffs = computed(() => {
       <Tag :value="`Раунд ${state.round} из 4`" severity="secondary" />
       <ScoreLine :my-name="state.me.name" :opponent-name="state.op.name" :my-wins="state.me.wins" :opponent-wins="state.op.wins" />
       <div style="display: flex; gap: 8px; align-items: center">
-        <Tag :value="state.waiting ? 'Ждём соперника' : 'Бафы · 0:42'" :severity="state.waiting ? 'warn' : 'success'" />
+        <Tag :value="waitTag" :severity="state.waiting ? 'warn' : 'success'" />
         <Button label="Сдаться" severity="danger" variant="outlined" size="small" @click="$emit('surrender')" />
       </div>
     </div>

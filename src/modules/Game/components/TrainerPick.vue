@@ -2,11 +2,11 @@
 import Button from 'primevue/button'
 import Message from 'primevue/message'
 import { computed } from 'vue'
-import type { LocalGame } from '../composables/useLocalGame'
+import type { OnlineGame } from '../composables/useOnlineGame'
 import { elementName } from '../rules/strength'
 import GameCard from './GameCard.vue'
 
-const props = defineProps<{ game: LocalGame }>()
+const props = defineProps<{ game: OnlineGame }>()
 const state = computed(() => props.game.state)
 const startingPlayers = computed(() =>
   state.value.me.table.map((card) => `${card.name} (${elementName(card.el)}, ${card.str})`).join(', '),
@@ -17,7 +17,7 @@ const startingPlayers = computed(() =>
   <div class="center-screen">
     <div class="panel center-wide">
       <h1>Выберите тренера</h1>
-      <p class="sub">Тренер остаётся на всю игру и умножает силу игроков своей стихии</p>
+      <p class="sub">Тренер остаётся на всю игру и усиливает ваших игроков на столе</p>
       <div class="trainers">
         <div v-for="trainer in state.me.trainers" :key="trainer.id" class="trainer-pick">
           <GameCard :card="trainer" interactive :selected="state.me.trainer?.id === trainer.id" @click="game.selectTrainer(trainer)" />
@@ -25,7 +25,13 @@ const startingPlayers = computed(() =>
         </div>
       </div>
       <Message severity="info">Ваши стартовые игроки: {{ startingPlayers }}</Message>
-      <Button label="Взять тренера и начать" :disabled="!state.me.trainer" @click="game.startFirstRound()" />
+      <Message v-if="state.waiting" severity="warn">Тренер выбран. Ждём, пока {{ state.op.name }} сделает свой выбор…</Message>
+      <Button
+        label="Взять тренера и начать"
+        :loading="state.waiting"
+        :disabled="!state.me.trainer || state.waiting"
+        @click="game.startFirstRound()"
+      />
     </div>
   </div>
 </template>

@@ -1,5 +1,5 @@
 // Расчёт силы команды из прототипа: база → тренер → стихия команды → преимущество ×1.25 → бафы/дебафы.
-import type { Element, Side, Strength } from '../types/game.types'
+import type { Element, Side, Strength, TrainerCard } from '../types/game.types'
 
 export const EL: Record<Element, { name: string; beats: Element }> = {
   morality: { name: 'Мораль', beats: 'erudition' },
@@ -12,6 +12,11 @@ export function beats(a: Element | null, b: Element | null): boolean {
   return !!a && !!b && EL[a].beats === b
 }
 
+/** Тренер без стихии (как в каталоге БД) усиливает всех игроков своей стороны. */
+export function trainerApplies(trainer: TrainerCard | null, cardEl: Element): boolean {
+  return !!trainer && (!trainer.el || trainer.el === cardEl)
+}
+
 export function elementName(el: Element | null): string {
   return el ? EL[el].name : 'Без стихии'
 }
@@ -19,7 +24,7 @@ export function elementName(el: Element | null): string {
 export function teamElement(side: Side): Element | null {
   const perElement = new Map<Element, number[]>()
   for (const card of side.table) {
-    const strength = card.str * (side.trainer && card.el === side.trainer.el ? side.trainer.coef : 1)
+    const strength = card.str * (trainerApplies(side.trainer, card.el) ? side.trainer?.coef ?? 1 : 1)
     perElement.set(card.el, [...(perElement.get(card.el) ?? []), strength])
   }
   const averages = [...perElement].map(([el, values]) => [el, values.reduce((a, b) => a + b, 0) / values.length] as const)
@@ -30,7 +35,7 @@ export function teamElement(side: Side): Element | null {
 export function calcStrength(me: Side, opponent: Side): Strength {
   const trainer = me.trainer
   const base = me.table.reduce((sum, card) => sum + card.str, 0)
-  const withTrainer = me.table.reduce((sum, card) => sum + card.str * (trainer && card.el === trainer.el ? trainer.coef : 1), 0)
+  const withTrainer = me.table.reduce((sum, card) => sum + card.str * (trainerApplies(trainer, card.el) ? trainer?.coef ?? 1 : 1), 0)
   const el = teamElement(me)
   const adv = beats(el, teamElement(opponent)) ? 1.25 : 1
   let buffs = 0

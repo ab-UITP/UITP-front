@@ -7,7 +7,7 @@ import type { MatchState } from '../types/match.types'
 const RETRY_DELAY_MS = 1500
 
 /** Long-poll: кастомный queryFn и ручной рефетч после каждого ответа вместо refetchInterval. */
-export function useMatchStateQuery(matchId: MaybeRefOrGetter<string>) {
+export function useMatchStateQuery(matchId: MaybeRefOrGetter<string>, code: MaybeRefOrGetter<string | undefined>) {
   const client = useQueryClient()
   const queryKey = computed(() => ['match', toValue(matchId)])
 
@@ -15,7 +15,7 @@ export function useMatchStateQuery(matchId: MaybeRefOrGetter<string>) {
     queryKey,
     queryFn: ({ signal }) => {
       const since = client.getQueryData<MatchState>(queryKey.value)?.stateVersion
-      return fetchMatchState(toValue(matchId), since, signal)
+      return fetchMatchState(toValue(matchId), toValue(code), since, signal)
     },
     retry: (_count, error) => !(error instanceof ApiError && error.status === 404),
     retryDelay: RETRY_DELAY_MS,

@@ -12,7 +12,7 @@ export interface PlayerCard {
 export interface TrainerCard {
   id: number
   kind: 'trainer'
-  el: Element
+  el: Element | null
   name: string
   coef: number
 }
@@ -65,4 +65,4 @@ export interface RoundRecord {
   winner: RoundWinner
 }
 
-export type GameScreen = 'trainer' | 'round' | 'reveal' | 'refill' | 'result'
+export type GameScreen = 'loading' | 'trainer' | 'round' | 'reveal' | 'refill' | 'result'
