@@ -3,20 +3,32 @@ import Avatar from 'primevue/avatar'
 import Button from 'primevue/button'
 import Tag from 'primevue/tag'
 import { computed } from 'vue'
-import type { LocalGame } from '../composables/useLocalGame'
+import type { OnlineGame } from '../composables/useOnlineGame'
 import { elementName, teamElement } from '../rules/strength'
 import GameCard from './GameCard.vue'
 import ScoreLine from './ScoreLine.vue'
 
-const props = defineProps<{ game: LocalGame }>()
+const props = defineProps<{ game: OnlineGame }>()
 const state = computed(() => props.game.state)
-const last = computed(() => props.game.lastRound.value)
+// на экран расчёта попадаем только когда раунд уже рассчитан сервером
+const last = computed(() => props.game.lastRound.value ?? { round: state.value.round, me: 0, op: 0, winner: null })
 const matchOver = computed(() => props.game.matchOver.value)
 
-const sides = computed(() => [
-  { key: 'me', calc: props.game.meCalc.value, player: state.value.me, opponent: state.value.op },
-  { key: 'op', calc: props.game.opCalc.value, player: state.value.op, opponent: state.value.me },
-])
+// Итог раунда берём из серверного снимка (match_events 'resolve'): числа считает сервер.
+// Если снимка ещё нет — показываем локальный прогноз.
+const sides = computed(() => {
+  const reveal = props.game.reveal.value
+  if (reveal) {
+    return [
+      { key: 'me', calc: reveal.me.calc, player: reveal.me.side, opponent: reveal.op.side },
+      { key: 'op', calc: reveal.op.calc, player: reveal.op.side, opponent: reveal.me.side },
+    ]
+  }
+  return [
+    { key: 'me', calc: props.game.meCalc.value, player: state.value.me, opponent: state.value.op },
+    { key: 'op', calc: props.game.opCalc.value, player: state.value.op, opponent: state.value.me },
+  ]
+})
 const roundTag = computed(() => {
   if (last.value.winner === 'me') return { value: 'Раунд ваш', severity: 'success' }
   if (last.value.winner === 'op') return { value: 'Раунд за соперником', severity: 'danger' }

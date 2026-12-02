@@ -3,13 +3,20 @@ import Button from 'primevue/button'
 import Message from 'primevue/message'
 import Tag from 'primevue/tag'
 import { computed } from 'vue'
-import type { LocalGame } from '../composables/useLocalGame'
+import type { OnlineGame } from '../composables/useOnlineGame'
 import GameCard from './GameCard.vue'
 import ScoreLine from './ScoreLine.vue'
 
-const props = defineProps<{ game: LocalGame }>()
+const props = defineProps<{ game: OnlineGame }>()
 const state = computed(() => props.game.state)
 const isPlaced = (id: number) => state.value.placed.some((card) => card.id === id)
+// размер добора приходит с сервера (событие deal): обычно 2 игрока + 1 эффект, перед 4-м раундом эффектов нет
+const drawText = computed(() => {
+  const players = state.value.lastDraw?.players ?? 2
+  const effects = state.value.lastDraw?.effects ?? 0
+  const effectPart = effects > 0 ? ` и ${effects} ${effects === 1 ? 'эффект' : 'эффекта'}` : '. Эффектов в этот раз нет'
+  return `Вы добрали ${players} игроков${effectPart}.`
+})
 </script>
 
 <template>
@@ -23,7 +30,7 @@ const isPlaced = (id: number) => state.value.placed.some((card) => card.id === i
       </div>
     </div>
     <Message severity="info">
-      Вы добрали 3 игроков и 2 бафа. {{ state.refillStep === 1 ? 'Выберите игрока, которого уберёте со стола.' : 'Выберите двух игроков из руки. Остальные останутся в руке на следующий раунд.' }}
+      {{ drawText }} {{ state.refillStep === 1 ? 'Выберите игрока, которого уберёте со стола.' : 'Выберите двух игроков из руки — они встанут на стол.' }}
     </Message>
     <div>
       <div class="zone-label">Стол · после раунда будет {{ state.me.table.length + 1 }} игроков</div>

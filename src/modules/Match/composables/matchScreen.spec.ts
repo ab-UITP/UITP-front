@@ -36,7 +36,9 @@ describe('resolveMatchScreen', () => {
     [{ youAre: 'guest', status: 'READY' }, 'found'],
     [{ youAre: null, status: 'WAITING' }, 'invite'],
     [{ youAre: null, status: 'READY' }, 'unavailable'],
-    [{ youAre: 'host', status: 'CLOSED' }, 'closed'],
+    // участник доигравшего матча видит итог игры, посторонний — заглушку
+    [{ youAre: 'host', status: 'CLOSED' }, 'found'],
+    [{ youAre: 'guest', status: 'CLOSED' }, 'found'],
     [{ youAre: null, status: 'CLOSED' }, 'closed'],
   ] as const)('maps %j to %s', (patch, screen) => {
     expect(resolveMatchScreen(state(patch), null)).toBe(screen)

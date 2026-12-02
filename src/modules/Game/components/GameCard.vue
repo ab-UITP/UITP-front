@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { perkText } from '../rules/catalog'
+import { perkText } from '../rules/perk'
 import { elementName } from '../rules/strength'
 import type { GameCardData } from '../types/game.types'
 
