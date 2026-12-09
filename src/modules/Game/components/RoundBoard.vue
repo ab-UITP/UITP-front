@@ -5,6 +5,7 @@ import Message from 'primevue/message'
 import Tag from 'primevue/tag'
 import { computed } from 'vue'
 import type { OnlineGame } from '../composables/useOnlineGame'
+import { CARD_BACKS } from '../rules/catalog'
 import { perkText } from '../rules/perk'
 import { beats, elementName } from '../rules/strength'
 import GameCard from './GameCard.vue'
@@ -81,8 +82,8 @@ const waitTag = computed(() => {
       <div>
         <div class="zone-label">Бафы в руке</div>
         <div class="row">
-          <div v-for="effect in state.op.handB" :key="effect.id" class="gcard sm back buff">
-            <div class="b">П<small>БАФЫ</small></div>
+          <div v-for="effect in state.op.handB" :key="effect.id" class="gcard sm back">
+            <img class="art" :src="CARD_BACKS.effect" alt="Закрытая карта соперника" draggable="false" />
           </div>
         </div>
       </div>
@@ -102,7 +103,7 @@ const waitTag = computed(() => {
       <div class="hint">
         <Message v-if="state.waiting" severity="warn">Вы готовы. Ждём, пока {{ state.op.name }} разыграет бафы…</Message>
         <Message v-else-if="!state.sel" severity="info">Выберите баф или дебаф в руке. Бафы кладутся на свои карты, дебафы на карты соперника. Сыграть можно сколько угодно карт.</Message>
-        <Message v-else severity="success">{{ state.sel.name }}: {{ perkText(state.sel) }}. Теперь нажмите на {{ state.sel.kind === 'buff' ? 'свою карту' : 'карту соперника' }}.</Message>
+        <Message v-else severity="success">{{ state.sel.name }}: {{ state.sel.perk || perkText(state.sel) }}. Теперь нажмите на {{ state.sel.kind === 'buff' ? 'свою карту' : 'карту соперника' }}.</Message>
         <div v-if="state.me.played.length" class="row">
           <Tag
             v-for="played in state.me.played"

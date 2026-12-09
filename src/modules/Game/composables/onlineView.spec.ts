@@ -62,9 +62,9 @@ function gameState(patch: Partial<GameState> = {}): GameState {
 describe('onlineView', () => {
   it('maps catalog views to display cards', () => {
     const card = toPlayerCard(playerCard(5, 'luck', 6, 'Мастер кубика'))
-    expect(card).toEqual({ id: 5, kind: 'player', el: 'luck', name: 'Мастер кубика', str: 6, rar: 'R' })
+    expect(card).toEqual({ id: 5, kind: 'player', el: 'luck', name: 'Мастер кубика', str: 6, rar: 'R', art: '', perk: '' })
     const effect = toEffectCard(effectCard(6, 'debuff', 2))
-    expect(effect).toEqual({ id: 6, kind: 'debuff', el: null, name: 'Дебаф', val: 2 })
+    expect(effect).toEqual({ id: 6, kind: 'debuff', el: null, name: 'Дебаф', val: 2, art: '', perk: '' })
   })
 
   it('builds my side from the server state with scores by seat', () => {

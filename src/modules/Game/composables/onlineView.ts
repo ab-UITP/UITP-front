@@ -5,15 +5,15 @@ import type { EffectCard, PlayerCard, RoundRecord, RoundWinner, Side, TrainerCar
 import { calcStrength } from '../rules/strength'
 
 export function toPlayerCard(view: CardView): PlayerCard {
-  return { id: view.id, kind: 'player', el: view.el ?? 'morality', name: view.title, str: view.str ?? 0, rar: view.rar }
+  return { id: view.id, kind: 'player', el: view.el ?? 'morality', name: view.title, str: view.str ?? 0, rar: view.rar, art: view.art ?? '', perk: view.perk ?? '' }
 }
 
 export function toTrainerCard(view: CardView): TrainerCard {
-  return { id: view.id, kind: 'trainer', el: view.el, name: view.title, coef: view.coef ?? 1 }
+  return { id: view.id, kind: 'trainer', el: view.el, name: view.title, coef: view.coef ?? 1, art: view.art ?? '', perk: view.perk ?? '' }
 }
 
 export function toEffectCard(view: CardView): EffectCard {
-  return { id: view.id, kind: view.kind === 'buff' ? 'buff' : 'debuff', el: view.el, name: view.title, val: view.val ?? 0 }
+  return { id: view.id, kind: view.kind === 'buff' ? 'buff' : 'debuff', el: view.el, name: view.title, val: view.val ?? 0, art: view.art ?? '', perk: view.perk ?? '' }
 }
 
 export function playedCard(played: PlayedView): { card: EffectCard; target: number } {
@@ -50,7 +50,7 @@ export function opponentSide(state: GameState): Side {
     trainer: opponent.trainer ? toTrainerCard(opponent.trainer) : null,
     table: opponent.table.map(toPlayerCard),
     handP: [],
-    handB: Array.from({ length: opponent.handBCount }, (_, index) => ({ id: -1 - index, kind: 'buff', el: null, name: '', val: 0 })),
+    handB: Array.from({ length: opponent.handBCount }, (_, index) => ({ id: -1 - index, kind: 'buff', el: null, name: '', val: 0, art: '', perk: '' })),
     played: [],
     wins: state.scores[seat] ?? 0,
   }

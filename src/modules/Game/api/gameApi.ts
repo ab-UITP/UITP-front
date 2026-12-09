@@ -13,6 +13,10 @@ export interface CardView {
   kind: CardKind
   el: Element | null
   rar: 'R' | 'SR' | 'SSR'
+  /** Путь к изображению карты (card_definitions.image_path) */
+  art?: string
+  /** Текст способности с макета (card_definitions.perk) */
+  perk?: string
   str?: number
   coef?: number
   val?: number
