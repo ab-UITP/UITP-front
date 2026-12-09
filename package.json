@@ -10,7 +10,9 @@
     "preview": "vite preview",
     "typecheck": "vue-tsc --noEmit",
     "lint": "eslint src",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:qa": "vitest run --config vitest.qa.config.ts",
+    "typecheck:qa": "vue-tsc --noEmit -p tsconfig.qa.json"
   },
   "dependencies": {
     "@primevue/themes": "4.2.5",
@@ -32,9 +34,11 @@
     "typescript": "^5.9.0",
     "typescript-eslint": "^8.0.0",
     "vite": "^7.0.0",
-    "vitest": "^4.0.0",
+    "vitest": "4.1.12",
     "vue-eslint-parser": "^10.0.0",
-    "vue-tsc": "^3.0.0"
+    "vue-tsc": "^3.0.0",
+    "@vitest/coverage-v8": "4.1.12",
+    "@vitest/ui": "4.1.12"
   },
   "feod": {
     "srcRoot": "src",
