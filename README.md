@@ -1,5 +1,10 @@
 # UITP-front
 
+## Расширенная QA-проверка
+
+`pnpm test:qa` запускает исходные и новые тесты с отчётами Vitest/V8; `pnpm typecheck:qa` проверяет типы тестовых файлов.
+Подробности — [tests/README.md](tests/README.md). Сетевые E2E-сценарии, PostgreSQL и общий отчёт находятся в [UITP-back/qa](https://github.com/ab-UITP/UITP-back/tree/qa/automated-tests/qa).
+
 Клиент игры «Поликарты»: Vue 3, Vite, TypeScript, PrimeVue, Pinia, TanStack Query, vue-router, VueUse, Vitest. Структура кода по [FEOD](https://feod.dev/), настройки в `feod.profile.md`. Экраны и стили перенесены из прототипа UX-макетов.
 
 Всё работает на реальных данных: регистрация и вход (сессии в PostgreSQL), каталог карт из `card_definitions`, матчи с соперником-человеком от выбора тренера до результата — ходы хранятся в `match_moves`, расчёты раундов в `match_events`. Временный сервер-заглушка (`server/server.js`) и локальная партия с ботом (`useLocalGame`) удалены: их заменил API-сервис из [UITP-back](https://github.com/ab-UITP/UITP-back) (`server/`).
