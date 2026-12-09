@@ -4,7 +4,11 @@ import type { MatchScreen, MatchState } from '../types/match.types'
 export function resolveMatchScreen(state: MatchState | undefined, error: unknown): MatchScreen {
   if (error instanceof ApiError && error.status === 404) return 'closed'
   if (!state) return 'loading'
-  if (state.status === 'CLOSED') return 'closed'
+  if (state.status === 'CLOSED') {
+    // участник доигравшего матча (итог, сдача, таймаут) видит результат игры,
+    // посторонний — заглушку «ссылка не работает»
+    return state.youAre ? 'found' : 'closed'
+  }
   if (state.youAre === 'host') return state.status === 'WAITING' ? 'lobby' : 'found'
   if (state.youAre === 'guest') return 'found'
   return state.status === 'WAITING' ? 'invite' : 'unavailable'

@@ -11,6 +11,11 @@ const { account, isLoading } = useAccount()
 const route = useRoute()
 const router = useRouter()
 const matchId = computed(() => String(route.params.id).toUpperCase())
+// код приглашения из ссылки (/m/{id}?code=XXX) — нужен только до входа в матч
+const inviteCode = computed(() => {
+  const code = route.query.code
+  return typeof code === 'string' && code ? code.toUpperCase() : undefined
+})
 </script>
 
 <template>
@@ -21,12 +26,12 @@ const matchId = computed(() => String(route.params.id).toUpperCase())
         <AuthForm />
       </div>
     </template>
-    <MatchRoom v-else :match-id="matchId" @exit="router.push({ name: ROUTES.HOME })">
+    <MatchRoom v-else :match-id="matchId" :code="inviteCode" @exit="router.push({ name: ROUTES.HOME })">
       <template #player>
         <PlayerChip />
       </template>
-      <template #game="{ opponentName, opponentLeft, leave }">
-        <GameTable :player-name="account.name" :opponent-name="opponentName" :opponent-left="opponentLeft" @exit="leave">
+      <template #game="{ leave }">
+        <GameTable :match-id="matchId" @exit="leave">
           <template #player>
             <PlayerChip />
           </template>

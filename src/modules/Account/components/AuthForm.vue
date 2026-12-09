@@ -42,10 +42,10 @@ function submit() {
     <h1>{{ isLogin ? 'С возвращением' : 'Создайте аккаунт' }}</h1>
     <SelectButton v-model="mode" :options="[MODE_LOGIN, MODE_REGISTER]" :allow-empty="false" style="align-self: center" />
     <div class="field">
-      <label for="player-name">Имя игрока</label>
+      <label for="player-name">Логин игрока</label>
       <InputText id="player-name" v-model="name" :invalid="nameInvalid" autocomplete="username" />
       <Message :severity="nameInvalid ? 'error' : 'secondary'" size="small" variant="simple">
-        {{ isLogin ? 'Имя, под которым вы регистрировались' : 'От 3 до 16 символов, его увидит соперник' }}
+        {{ isLogin ? 'Логин, под которым вы регистрировались' : 'Латиница, цифры и _ . - — его увидит соперник' }}
       </Message>
     </div>
     <div class="field">

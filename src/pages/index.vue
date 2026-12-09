@@ -1,16 +1,18 @@
 <script setup lang="ts">
 import Button from 'primevue/button'
 import { useRouter } from 'vue-router'
-import { ROUTES } from '@/common/constants/routes'
 import AppTopbar from '@/common/ui/AppTopbar.vue'
 import { AuthForm, PlayerChip, useAccount } from '@/modules/Account'
 import { CreateMatchButton } from '@/modules/Match'
+import type { MatchState } from '@/modules/Match'
 
 const { account, isLoading, logout } = useAccount()
 const router = useRouter()
 
-function openMatch(matchId: string) {
-  router.push({ name: ROUTES.MATCH, params: { id: matchId } })
+// В ссылку-приглашение входит код (?code=…) — сервер хранит только его хеш.
+function openMatch(state: MatchState) {
+  const url = new URL(state.inviteLink)
+  router.push(`${url.pathname}${url.search}`)
 }
 </script>
 

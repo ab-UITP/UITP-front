@@ -3,12 +3,14 @@ import { useMutation } from '@tanstack/vue-query'
 import Button from 'primevue/button'
 import Message from 'primevue/message'
 import { createMatch } from '../api/matchApi'
+import type { MatchState } from '../types/match.types'
 
-const emit = defineEmits<{ created: [matchId: string] }>()
+// Отдаём всё состояние: ссылка-приглашение с кодом живёт в inviteLink.
+const emit = defineEmits<{ created: [state: MatchState] }>()
 
 const mutation = useMutation({
   mutationFn: createMatch,
-  onSuccess: (state) => emit('created', state.matchId),
+  onSuccess: (state) => emit('created', state),
 })
 </script>
 

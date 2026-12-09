@@ -2,11 +2,13 @@
 import Button from 'primevue/button'
 import Tag from 'primevue/tag'
 import { computed } from 'vue'
-import type { LocalGame } from '../composables/useLocalGame'
+import type { OnlineGame } from '../composables/useOnlineGame'
 import type { RoundWinner } from '../types/game.types'
 import ScoreLine from './ScoreLine.vue'
 
-const props = defineProps<{ game: LocalGame; opponentLeft: boolean }>()
+// Онлайн-партия: реванш — это новый матч по новой ссылке, поэтому из итогового экрана
+// остаётся только выход в меню (создать игру можно на главной).
+const props = defineProps<{ game: OnlineGame }>()
 defineEmits<{ exit: [] }>()
 
 const state = computed(() => props.game.state)
@@ -28,7 +30,6 @@ const winnerSeverity = (winner: RoundWinner) => (winner === 'me' ? 'success' : w
         </div>
       </div>
       <div style="display: flex; gap: 10px; flex-wrap: wrap; justify-content: center">
-        <Button label="Реванш" :disabled="opponentLeft" @click="game.rematch()" />
         <Button label="В меню" severity="secondary" @click="$emit('exit')" />
       </div>
     </div>

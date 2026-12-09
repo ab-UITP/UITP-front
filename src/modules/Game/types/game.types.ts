@@ -7,14 +7,20 @@ export interface PlayerCard {
   name: string
   str: number
   rar: 'R' | 'SR' | 'SSR'
+  /** Путь к изображению карты (в онлайн-режиме приходит из БД) */
+  art: string
+  /** Текст способности с макета */
+  perk: string
 }
 
 export interface TrainerCard {
   id: number
   kind: 'trainer'
-  el: Element
+  el: Element | null
   name: string
   coef: number
+  art: string
+  perk: string
 }
 
 export interface EffectCard {
@@ -23,6 +29,8 @@ export interface EffectCard {
   el: Element | null
   name: string
   val: number
+  art: string
+  perk: string
 }
 
 export type GameCardData = PlayerCard | TrainerCard | EffectCard
@@ -65,4 +73,4 @@ export interface RoundRecord {
   winner: RoundWinner
 }
 
-export type GameScreen = 'trainer' | 'round' | 'reveal' | 'refill' | 'result'
+export type GameScreen = 'loading' | 'trainer' | 'round' | 'reveal' | 'refill' | 'result'

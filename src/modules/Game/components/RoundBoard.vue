@@ -4,13 +4,14 @@ import Button from 'primevue/button'
 import Message from 'primevue/message'
 import Tag from 'primevue/tag'
 import { computed } from 'vue'
-import type { LocalGame } from '../composables/useLocalGame'
-import { perkText } from '../rules/catalog'
+import type { OnlineGame } from '../composables/useOnlineGame'
+import { CARD_BACKS } from '../rules/catalog'
+import { perkText } from '../rules/perk'
 import { beats, elementName } from '../rules/strength'
 import GameCard from './GameCard.vue'
 import ScoreLine from './ScoreLine.vue'
 
-const props = defineProps<{ game: LocalGame }>()
+const props = defineProps<{ game: OnlineGame }>()
 defineEmits<{ surrender: [] }>()
 
 const state = computed(() => props.game.state)
@@ -23,10 +24,17 @@ const myDebuffs = computed(() => {
   let total = 0
   for (const played of state.value.me.played) {
     if (played.card.kind !== 'debuff') continue
-    const target = state.value.op.table.find((card) => card.id === played.target)
-    total += played.card.val * (target && beats(played.card.el, target.el) ? 1.25 : 1)
+    if (!state.value.op.table.some((card) => card.id === played.target)) continue
+    total += played.card.val * (beats(played.card.el, teamElement(state.value.op)) ? PROFILE_BONUS : 1)
   }
   return total ? `−${Math.round(total)}` : '0'
+})
+
+// тег ожидания с серверным таймером фазы: «Ждём соперника · 0:42»
+const waitTag = computed(() => {
+  if (!state.value.waiting) return 'Фаза бафов'
+  const left = props.game.secondsLeft.value
+  return left !== null ? `Ждём соперника · 0:${String(Math.min(left, 99)).padStart(2, '0')}` : 'Ждём соперника'
 })
 </script>
 
@@ -36,7 +44,7 @@ const myDebuffs = computed(() => {
       <Tag :value="`Раунд ${state.round} из 4`" severity="secondary" />
       <ScoreLine :my-name="state.me.name" :opponent-name="state.op.name" :my-wins="state.me.wins" :opponent-wins="state.op.wins" />
       <div style="display: flex; gap: 8px; align-items: center">
-        <Tag :value="state.waiting ? 'Ждём соперника' : 'Бафы · 0:42'" :severity="state.waiting ? 'warn' : 'success'" />
+        <Tag :value="waitTag" :severity="state.waiting ? 'warn' : 'success'" />
         <Button label="Сдаться" severity="danger" variant="outlined" size="small" @click="$emit('surrender')" />
       </div>
     </div>
@@ -74,8 +82,8 @@ const myDebuffs = computed(() => {
       <div>
         <div class="zone-label">Бафы в руке</div>
         <div class="row">
-          <div v-for="effect in state.op.handB" :key="effect.id" class="gcard sm back buff">
-            <div class="b">П<small>БАФЫ</small></div>
+          <div v-for="effect in state.op.handB" :key="effect.id" class="gcard sm back">
+            <img class="art" :src="CARD_BACKS.effect" alt="Закрытая карта соперника" draggable="false" />
           </div>
         </div>
       </div>
@@ -95,7 +103,7 @@ const myDebuffs = computed(() => {
       <div class="hint">
         <Message v-if="state.waiting" severity="warn">Вы готовы. Ждём, пока {{ state.op.name }} разыграет бафы…</Message>
         <Message v-else-if="!state.sel" severity="info">Выберите баф или дебаф в руке. Бафы кладутся на свои карты, дебафы на карты соперника. Сыграть можно сколько угодно карт.</Message>
-        <Message v-else severity="success">{{ state.sel.name }}: {{ perkText(state.sel) }}. Теперь нажмите на {{ state.sel.kind === 'buff' ? 'свою карту' : 'карту соперника' }}.</Message>
+        <Message v-else severity="success">{{ state.sel.name }}: {{ state.sel.perk || perkText(state.sel) }}. Теперь нажмите на {{ state.sel.kind === 'buff' ? 'свою карту' : 'карту соперника' }}.</Message>
         <div v-if="state.me.played.length" class="row">
           <Tag
             v-for="played in state.me.played"
