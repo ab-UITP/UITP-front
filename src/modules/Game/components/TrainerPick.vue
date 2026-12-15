@@ -20,16 +20,17 @@ const startingPlayers = computed(() =>
       <p class="sub">Тренер остаётся на всю игру и усиливает ваших игроков на столе</p>
       <div class="trainers">
         <div v-for="trainer in state.me.trainers" :key="trainer.id" class="trainer-pick">
-          <GameCard :card="trainer" interactive :selected="state.me.trainer?.id === trainer.id" @click="game.selectTrainer(trainer)" />
+          <GameCard :card="trainer" interactive :disabled="state.waiting || state.submitting || state.recoveringTrainer" :selected="state.me.trainer?.id === trainer.id" @click="game.selectTrainer(trainer)" />
           <span style="font-size: 13px; color: var(--muted)">{{ elementName(trainer.el) }} ×{{ trainer.coef }}</span>
         </div>
       </div>
       <Message severity="info">Ваши стартовые игроки: {{ startingPlayers }}</Message>
       <Message v-if="state.waiting" severity="warn">Тренер выбран. Ждём, пока {{ state.op.name }} сделает свой выбор…</Message>
+      <Message v-if="state.trainerError" severity="error" role="alert">{{ state.trainerError }}</Message>
       <Button
         label="Взять тренера и начать"
-        :loading="state.waiting"
-        :disabled="!state.me.trainer || state.waiting"
+        :loading="state.waiting || state.submitting || state.recoveringTrainer"
+        :disabled="!state.me.trainer || state.waiting || state.submitting || state.recoveringTrainer"
         @click="game.startFirstRound()"
       />
     </div>
