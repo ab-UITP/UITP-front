@@ -76,7 +76,17 @@ describe('Game screens',()=>{
   it('REGRESSION F03: refill confirmation is disabled after submission / while waiting',()=>{const game=makeGame();game.state.refillStep=2;game.state.placed=[...game.state.me.handP];game.state.submitting=true;game.state.waiting=true;const w=render(RefillBoard,{props:{game}});expect(w.findAll('button').at(-1)!.attributes('disabled')).toBeDefined()})
   it('reveal uses server calculation instead of local forecast',()=>{const game=makeGame();Object.assign(game,{reveal:ref({me:{calc:{...game.meCalc.value,total:99},side:game.state.me},op:{calc:{...game.opCalc.value,total:12},side:game.state.op}})});const w=render(RoundReveal,{props:{game}});expect(w.findAll('.total').map(n=>n.text())).toEqual(['99','12'])})
   it('result shows victory and emits menu action',async()=>{const game=makeGame();game.state.iWon=true;const w=render(MatchResult,{props:{game}});expect(w.text()).toContain('Победа!');await w.get('button').trigger('click');expect(w.emitted('exit')).toHaveLength(1)})
-  it('REGRESSION F02: a drawn match is labelled as a draw',()=>{const game=makeGame();game.state.finished=true;game.state.iWon=false;game.state.resultReason='Ничья: равный счёт и ничья в четвёртом раунде';const w=render(MatchResult,{props:{game}});expect(w.get('.result-title').text()).toBe('Ничья')})
+  it('REGRESSION F02: a drawn match is labelled as a draw',()=>{const game=makeGame();game.state.finished=true;game.state.iWon=false;game.state.isDraw=true;game.state.resultReason='Ничья: равный счёт и ничья в четвёртом раунде';const w=render(MatchResult,{props:{game}});expect(w.get('.result-title').text()).toBe('Ничья');expect(w.get('.result-title').classes()).not.toContain('lose')})
+  it('a defeat with equal round scores is still labelled as defeat',()=>{
+    const game=makeGame();game.state.finished=true;game.state.isDraw=false;game.state.resultReason='Вы сдались'
+    expect(render(MatchResult,{props:{game}}).get('.result-title').text()).toBe('Поражение')
+  })
+  it.each([[true,false],[false,true]] as const)('refill locks all controls when submitting=%s waiting=%s',(submitting,waiting)=>{
+    const game=makeGame();game.state.refillStep=2;game.state.placed=[...game.state.me.handP]
+    game.state.submitting=submitting;game.state.waiting=waiting
+    const w=render(RefillBoard,{props:{game}})
+    expect(w.findAll('button').every(button=>button.attributes('disabled')!==undefined)).toBe(true)
+  })
 })
 describe('Invitations and match creation',()=>{
   it('valid invitation allows joining and emits the action',async()=>{const w=render(MatchInvite,{props:{inviteLink:'http://localhost/m/one?code=ABC',hostName:'Alice',unavailable:false,joining:false}});await w.findAll('button').find(b=>b.text()==='Присоединиться')!.trigger('click');expect(w.emitted('join')).toHaveLength(1)})

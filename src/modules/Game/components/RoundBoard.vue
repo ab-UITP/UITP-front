@@ -7,7 +7,7 @@ import { computed } from 'vue'
 import type { OnlineGame } from '../composables/useOnlineGame'
 import { CARD_BACKS } from '../rules/catalog'
 import { perkText } from '../rules/perk'
-import { beats, elementName } from '../rules/strength'
+import { beats, elementName, PROFILE_BONUS, teamElement } from '../rules/strength'
 import GameCard from './GameCard.vue'
 import ScoreLine from './ScoreLine.vue'
 

@@ -35,6 +35,7 @@ export function useOnlineGame(matchId: string) {
   // черновик фазы бафов: эффекты, положенные на карты до нажатия «Готово»
   const draft = reactive({ played: [] as { card: EffectCard; target: number }[] })
   const trainerDraft = reactive({ trainer: null as TrainerCard | null })
+  let trainerMove: MoveBody | null = null
   // «Дальше» на экране расчёта — локальный шаг, сервер в это время уже раздал добор
   const ackedRounds = reactive(new Set<number>())
 
@@ -52,11 +53,14 @@ export function useOnlineGame(matchId: string) {
     placed: [] as PlayerCard[],
     resultReason: '',
     iWon: false,
+    isDraw: false,
     matchOver: false,
     finished: false,
     reveal: null as { me: RevealSide; op: RevealSide } | null,
     lastDraw: null as GameState['lastDraw'],
     submitting: false,
+    recoveringTrainer: false,
+    trainerError: '',
     // сетевое присутствие: дедлайн фазы с сервера и признак «соперник на связи»
     deadline: null as string | null,
     opponentOnline: false,
@@ -96,6 +100,15 @@ export function useOnlineGame(matchId: string) {
   })
 
   function apply(data: GameState) {
+    if (data.phase !== 'BUFFS' || data.round !== state.round || data.you.submitted) {
+      draft.played = []
+      state.sel = null
+    }
+    if (data.you.trainer) {
+      trainerDraft.trainer = null
+      trainerMove = null
+      state.trainerError = ''
+    }
     state.me = mySide(data, draft)
     if (trainerDraft.trainer && !state.me.trainer) state.me.trainer = trainerDraft.trainer
     state.op = opponentSide(data)
@@ -107,6 +120,7 @@ export function useOnlineGame(matchId: string) {
     state.deadline = data.deadline
     state.opponentOnline = data.opponentOnline
     state.finished = data.phase === 'FINISHED'
+    state.isDraw = state.finished && data.finished?.reason === 'draw' && data.finished.winnerSeat === null
     state.matchOver = state.finished
       || (state.me.wins >= WINS_TO_FINISH || state.op.wins >= WINS_TO_FINISH)
       || state.history.length >= MAX_ROUNDS
@@ -137,10 +151,10 @@ export function useOnlineGame(matchId: string) {
     }
   }
 
-  async function submit(body: Omit<MoveBody, 'clientMoveId'>) {
+  async function submit(body: Omit<MoveBody, 'clientMoveId'>, clientMoveId = newMoveId()) {
     state.submitting = true
     try {
-      const next = await sendMove(matchId, { ...body, clientMoveId: newMoveId() })
+      const next = await sendMove(matchId, { ...body, clientMoveId })
       client.setQueryData<GameState>(queryKey, next)
       apply(next)
     } finally {
@@ -150,20 +164,47 @@ export function useOnlineGame(matchId: string) {
 
   // ------------------------------ выбор тренера ------------------------------
   function selectTrainer(trainer: TrainerCard) {
+    if (state.waiting || state.submitting || state.recoveringTrainer || client.getQueryData<GameState>(queryKey)?.you.trainer) return
+    if (trainerDraft.trainer?.id !== trainer.id) trainerMove = null
     trainerDraft.trainer = trainer
     state.me.trainer = trainer
   }
 
-  function startFirstRound() {
-    if (!trainerDraft.trainer || state.waiting) return
+  async function startFirstRound() {
+    if (!trainerDraft.trainer || state.waiting || state.submitting || state.recoveringTrainer
+      || client.getQueryData<GameState>(queryKey)?.you.trainer) return
+    trainerMove ??= { type: 'pick_trainer', payload: { trainerCardId: trainerDraft.trainer.id }, clientMoveId: newMoveId() }
+    state.trainerError = ''
     state.waiting = true
-    void submit({ type: 'pick_trainer', payload: { trainerCardId: trainerDraft.trainer.id } }).then(() => {
+    try {
+      await submit(trainerMove, trainerMove.clientMoveId)
       trainerDraft.trainer = null
-    })
+      trainerMove = null
+    } catch {
+      // The server may have accepted the move even if its response was lost.
+      state.recoveringTrainer = true
+      try {
+        const latest = await fetchGameState(matchId, undefined, AbortSignal.timeout(5000))
+        const cached = client.getQueryData<GameState>(queryKey)
+        const next = cached && cached.stateVersion > latest.stateVersion ? cached : latest
+        client.setQueryData<GameState>(queryKey, next)
+        apply(next)
+      } catch {
+        const cached = client.getQueryData<GameState>(queryKey)
+        if (cached) apply(cached)
+        else state.waiting = false
+      } finally {
+        state.recoveringTrainer = false
+      }
+      if (!client.getQueryData<GameState>(queryKey)?.you.trainer) {
+        state.trainerError = 'Не удалось подтвердить тренера. Повторите попытку.'
+      }
+    }
   }
 
   // ------------------------------ фаза бафов (черновик) ------------------------------
   function selectHand(card: EffectCard) {
+    if (state.waiting || state.submitting || !state.me.handB.some((item) => item.id === card.id)) return
     state.sel = state.sel?.id === card.id ? null : card
   }
 
@@ -172,23 +213,26 @@ export function useOnlineGame(matchId: string) {
   }
 
   function isTarget(own: boolean) {
-    return !!state.sel && !state.waiting && ((state.sel.kind === 'buff' && own) || (state.sel.kind === 'debuff' && !own))
+    return !!state.sel && !state.waiting && !state.submitting && ((state.sel.kind === 'buff' && own) || (state.sel.kind === 'debuff' && !own))
   }
 
   function applyTo(card: PlayerCard, own: boolean) {
     if (!isTarget(own) || !state.sel) return
     const effect = state.sel
+    if (!state.me.handB.some((item) => item.id === effect.id) || draft.played.some((item) => item.card.id === effect.id)) return
     draft.played.push({ card: effect, target: card.id })
-    state.me.played = [...state.me.played, { card: effect, target: card.id }]
+    state.me.played = [...draft.played]
     state.me.handB = state.me.handB.filter((item) => item.id !== effect.id)
     state.sel = null
   }
 
   function undo(played: { card: EffectCard; target: number }) {
-    if (state.waiting) return
+    if (state.waiting || state.submitting) return
+    const selected = draft.played.find((item) => item.card.id === played.card.id)
+    if (!selected) return
     draft.played = draft.played.filter((item) => item.card.id !== played.card.id)
-    state.me.played = state.me.played.filter((item) => item.card.id !== played.card.id)
-    state.me.handB = [...state.me.handB, played.card]
+    state.me.played = [...draft.played]
+    state.me.handB = [...state.me.handB, selected.card]
   }
 
   function ready() {
@@ -213,27 +257,30 @@ export function useOnlineGame(matchId: string) {
 
   // ------------------------------ добор ------------------------------
   function discard(card: PlayerCard) {
+    if (state.waiting || state.submitting) return
     if (state.refillStep === 1) state.discarded = state.discarded?.id === card.id ? null : card
   }
 
   function place(card: PlayerCard) {
-    if (state.refillStep !== 2) return
+    if (state.refillStep !== 2 || state.waiting || state.submitting) return
     const index = state.placed.findIndex((item) => item.id === card.id)
     if (index >= 0) state.placed.splice(index, 1)
     else if (state.placed.length < 2) state.placed.push(card)
   }
 
   function refillForward() {
+    if (!state.discarded || state.waiting || state.submitting) return
     state.refillStep = 2
   }
 
   function refillBack() {
+    if (state.waiting || state.submitting) return
     state.refillStep = 1
     state.placed = []
   }
 
   function nextRound() {
-    if (!state.discarded || state.placed.length < 2 || state.submitting) return
+    if (!state.discarded || state.placed.length < 2 || state.submitting || state.waiting) return
     const discarded = state.discarded
     const placedIds = state.placed.map((card) => card.id)
     void submit({ type: 'refill', payload: { discardedCardId: discarded.id, placedCardIds: placedIds } }).then(() => {

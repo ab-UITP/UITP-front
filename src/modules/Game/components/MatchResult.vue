@@ -19,7 +19,7 @@ const winnerSeverity = (winner: RoundWinner) => (winner === 'me' ? 'success' : w
 <template>
   <div class="center-screen">
     <div class="panel center-wide" style="align-items: center">
-      <div class="result-title" :class="state.iWon ? 'win' : 'lose'">{{ state.iWon ? 'Победа!' : 'Поражение' }}</div>
+      <div class="result-title" :class="state.isDraw ? '' : state.iWon ? 'win' : 'lose'">{{ state.isDraw ? 'Ничья' : state.iWon ? 'Победа!' : 'Поражение' }}</div>
       <p class="sub" style="margin: 0">{{ state.resultReason }}</p>
       <ScoreLine :my-name="state.me.name" :opponent-name="state.op.name" :my-wins="state.me.wins" :opponent-wins="state.op.wins" large />
       <div v-if="state.history.length" class="rounds">

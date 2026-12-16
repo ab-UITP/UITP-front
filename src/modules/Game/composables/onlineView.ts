@@ -33,7 +33,7 @@ export function mySide(state: GameState, draft: { played: { card: EffectCard; ta
     table: you.table.map(toPlayerCard),
     handP: you.handP.map(toPlayerCard),
     handB: you.handB.filter((card) => !draftIds.has(card.id)).map(toEffectCard),
-    played: you.submitted ? you.played.map(playedCard) : draft.played,
+    played: you.submitted ? you.played.map(playedCard) : [...draft.played],
     wins: state.scores[you.seat] ?? 0,
   }
 }
