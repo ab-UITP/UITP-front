@@ -9,6 +9,7 @@ import ScoreLine from './ScoreLine.vue'
 
 const props = defineProps<{ game: OnlineGame }>()
 const state = computed(() => props.game.state)
+const busy = computed(() => state.value.waiting || state.value.submitting)
 const isPlaced = (id: number) => state.value.placed.some((card) => card.id === id)
 // размер добора приходит с сервера (событие deal): обычно 2 игрока + 1 эффект, перед 4-м раундом эффектов нет
 const drawText = computed(() => {
@@ -32,6 +33,7 @@ const drawText = computed(() => {
     <Message severity="info">
       {{ drawText }} {{ state.refillStep === 1 ? 'Выберите игрока, которого уберёте со стола.' : 'Выберите двух игроков из руки — они встанут на стол.' }}
     </Message>
+    <Message v-if="state.waiting" severity="warn">Добор подтверждён. Ждём соперника.</Message>
     <div>
       <div class="zone-label">Стол · после раунда будет {{ state.me.table.length + 1 }} игроков</div>
       <div class="row">
@@ -42,7 +44,7 @@ const drawText = computed(() => {
           interactive
           :selected="state.discarded?.id === card.id"
           :style="state.discarded?.id === card.id ? 'opacity: .5; box-shadow: 0 0 0 2px var(--danger)' : ''"
-          :disabled="state.refillStep !== 1"
+          :disabled="busy || state.refillStep !== 1"
           @click="game.discard(card)"
         >
           <span v-if="state.discarded?.id === card.id" class="flag" style="color: var(--danger); left: auto; right: 6px">Сброс</span>
@@ -58,7 +60,7 @@ const drawText = computed(() => {
           :card="card"
           interactive
           :selected="isPlaced(card.id)"
-          :disabled="state.refillStep !== 2"
+          :disabled="busy || state.refillStep !== 2"
           @click="game.place(card)"
         >
           <span v-if="isPlaced(card.id)" class="flag" style="color: var(--primary); left: auto; right: 6px">На стол</span>
@@ -66,9 +68,9 @@ const drawText = computed(() => {
       </div>
     </div>
     <div class="actions">
-      <Button v-if="state.refillStep === 2" label="Назад" variant="text" severity="secondary" @click="game.refillBack()" />
-      <Button v-if="state.refillStep === 1" label="Сбросить и дальше" :disabled="!state.discarded" @click="game.refillForward()" />
-      <Button v-else :label="`Начать раунд ${state.round + 1}`" :disabled="state.placed.length < 2" @click="game.nextRound()" />
+      <Button v-if="state.refillStep === 2" label="Назад" variant="text" severity="secondary" :disabled="busy" @click="game.refillBack()" />
+      <Button v-if="state.refillStep === 1" label="Сбросить и дальше" :disabled="busy || !state.discarded" @click="game.refillForward()" />
+      <Button v-else :label="`Начать раунд ${state.round + 1}`" :loading="state.submitting" :disabled="busy || state.placed.length < 2" @click="game.nextRound()" />
     </div>
   </div>
 </template>
